@@ -21,3 +21,11 @@ Locations refer to original commit 421071a.
 - Preserved: Age rounding, future-date clamping, invalid-date handling, and overdue rules.
 - Results: 4/4 tests passed; lint warnings reduced from 9 to 7; report unchanged.
 - Evidence: evidence/before/ and evidence/rf01/.
+
+## RF-02 — Split report generation
+
+- Change: Extracted counting, priority, sorting, and formatting helpers.
+- Benefit: Smaller functions with clear responsibilities.
+- Main function: 81 to 26 lines; 44 to 14 statements; complexity 17 to 4.
+- Results: 4/4 tests passed; lint warnings reduced from 7 to 4; report unchanged.
+- Evidence: evidence/rf02/.
