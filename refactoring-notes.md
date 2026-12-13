@@ -36,3 +36,11 @@ Locations refer to original commit 421071a.
 - Benefit: Reporting rules and labels are maintained in one place.
 - Results: 4/4 tests passed; lint warnings reduced from 4 to 0; report unchanged.
 - Evidence: evidence/rf03/.
+
+## RF-04 — Clear names and priority predicates
+
+- Change: Replaced d/n/x/st with reportRows/totalRequests/priority/status; clarified request and age names.
+- Branching: Added isHighPriority and isMediumPriority, checking HIGH first.
+- Benefit: Names explain the data, and priority rules are explicit.
+- Results: 4/4 tests passed; 0 lint warnings; report unchanged.
+- Evidence: evidence/after/.

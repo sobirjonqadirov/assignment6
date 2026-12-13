@@ -10,64 +10,68 @@ import {
   STATUS_RANKS,
 } from "./policy.js";
 
-function statusLabel(st) {
-  if (st === "in-progress") {
+function statusLabel(status) {
+  if (status === "in-progress") {
     return STATUS_LABELS["in-progress"];
   }
-  if (st === "blocked") {
+  if (status === "blocked") {
     return STATUS_LABELS.blocked;
   }
-  if (st === "review") {
+  if (status === "review") {
     return STATUS_LABELS.review;
   }
-  if (st === "done") {
+  if (status === "done") {
     return STATUS_LABELS.done;
   }
   return STATUS_LABELS.open;
 }
 
-function incrementStatusCount(counts, status) {
+function incrementStatusCount(requestCounts, status) {
   if (status === "open") {
-    counts.open += 1;
+    requestCounts.open += 1;
   } else if (status === "in-progress") {
-    counts.inProgress += 1;
+    requestCounts.inProgress += 1;
   } else if (status === "blocked") {
-    counts.blocked += 1;
+    requestCounts.blocked += 1;
   } else if (status === "review") {
-    counts.review += 1;
+    requestCounts.review += 1;
   } else if (status === "done") {
-    counts.done += 1;
+    requestCounts.done += 1;
   }
 }
 
-function priorityFor(item, age) {
-  let x;
-  if (item.impact === "high") {
-    x = PRIORITY_LABELS.high;
-  } else if (age >= HIGH_PRIORITY_AGE_HOURS) {
-    x = PRIORITY_LABELS.high;
-  } else if (item.impact === "medium" || age >= MEDIUM_PRIORITY_AGE_HOURS) {
-    x = PRIORITY_LABELS.medium;
-  } else {
-    x = PRIORITY_LABELS.low;
-  }
-  return x;
+function isHighPriority(request, ageHours) {
+  return request.impact === "high" || ageHours >= HIGH_PRIORITY_AGE_HOURS;
 }
 
-function createReportRow(item, nowText) {
-  const age = hoursSince(item.createdAt, nowText);
-  if (Number.isNaN(age)) {
-    throw new Error(`Invalid date in request ${item.id}`);
+function isMediumPriority(request, ageHours) {
+  return request.impact === "medium" || ageHours >= MEDIUM_PRIORITY_AGE_HOURS;
+}
+
+function priorityFor(request, ageHours) {
+  if (isHighPriority(request, ageHours)) {
+    return PRIORITY_LABELS.high;
+  }
+  if (isMediumPriority(request, ageHours)) {
+    return PRIORITY_LABELS.medium;
+  }
+  return PRIORITY_LABELS.low;
+}
+
+function createReportRow(request, nowText) {
+  const ageHours = hoursSince(request.createdAt, nowText);
+  if (Number.isNaN(ageHours)) {
+    throw new Error(`Invalid date in request ${request.id}`);
   }
 
-  const x = priorityFor(item, age);
+  const priority = priorityFor(request, ageHours);
   return {
-    id: item.id,
-    priority: x,
-    priorityRank: PRIORITY_RANKS[x],
-    age,
-    status: item.status,
-    title: item.title,
+    id: request.id,
+    priority,
+    priorityRank: PRIORITY_RANKS[priority],
+    ageHours,
+    status: request.status,
+    title: request.title,
   };
 }
 
@@ -75,39 +79,39 @@ function compareReportRows(left, right) {
   if (left.priorityRank !== right.priorityRank) {
     return right.priorityRank - left.priorityRank;
   }
-  if (left.age !== right.age) {
-    return right.age - left.age;
+  if (left.ageHours !== right.ageHours) {
+    return right.ageHours - left.ageHours;
   }
   return STATUS_RANKS[left.status] - STATUS_RANKS[right.status];
 }
 
-function formatReportHeader(n, counts) {
+function formatReportHeader(totalRequests, requestCounts) {
   let reportText = `${REPORT_LABELS.heading}\n`;
-  reportText += `${REPORT_LABELS.total}: ${n}\n`;
-  reportText += `${STATUS_LABELS.open}: ${counts.open}\n`;
-  reportText += `${STATUS_LABELS["in-progress"]}: ${counts.inProgress}\n`;
-  reportText += `${STATUS_LABELS.blocked}: ${counts.blocked}\n`;
-  reportText += `${STATUS_LABELS.review}: ${counts.review}\n`;
-  reportText += `${STATUS_LABELS.done}: ${counts.done}\n`;
-  reportText += `${REPORT_LABELS.overdue}: ${counts.overdue}\n`;
+  reportText += `${REPORT_LABELS.total}: ${totalRequests}\n`;
+  reportText += `${STATUS_LABELS.open}: ${requestCounts.open}\n`;
+  reportText += `${STATUS_LABELS["in-progress"]}: ${requestCounts.inProgress}\n`;
+  reportText += `${STATUS_LABELS.blocked}: ${requestCounts.blocked}\n`;
+  reportText += `${STATUS_LABELS.review}: ${requestCounts.review}\n`;
+  reportText += `${STATUS_LABELS.done}: ${requestCounts.done}\n`;
+  reportText += `${REPORT_LABELS.overdue}: ${requestCounts.overdue}\n`;
   reportText += "--\n";
   return reportText;
 }
 
-function formatReportRow(item) {
+function formatReportRow(reportRow) {
   return [
-    item.id,
-    item.priority,
-    statusLabel(item.status),
-    formatAge(item.age),
-    item.title,
+    reportRow.id,
+    reportRow.priority,
+    statusLabel(reportRow.status),
+    formatAge(reportRow.ageHours),
+    reportRow.title,
   ].join(" | ");
 }
 
-function formatReport(n, counts, d) {
-  let reportText = formatReportHeader(n, counts);
-  for (const item of d) {
-    reportText += formatReportRow(item);
+function formatReport(totalRequests, requestCounts, reportRows) {
+  let reportText = formatReportHeader(totalRequests, requestCounts);
+  for (const reportRow of reportRows) {
+    reportText += formatReportRow(reportRow);
     reportText += "\n";
   }
   return reportText.trimEnd();
@@ -118,9 +122,9 @@ export function buildMaintenanceReport(requests, nowText) {
     throw new TypeError("requests must be an array");
   }
 
-  const d = [];
-  let n = 0;
-  const counts = {
+  const reportRows = [];
+  let totalRequests = 0;
+  const requestCounts = {
     open: 0,
     inProgress: 0,
     blocked: 0,
@@ -129,17 +133,16 @@ export function buildMaintenanceReport(requests, nowText) {
     overdue: 0,
   };
 
-  for (const item of requests) {
-    const row = createReportRow(item, nowText);
-    n += 1;
-    incrementStatusCount(counts, item.status);
-    if (isOverdueFor(item.createdAt, nowText, item.status)) {
-      counts.overdue += 1;
+  for (const request of requests) {
+    const reportRow = createReportRow(request, nowText);
+    totalRequests += 1;
+    incrementStatusCount(requestCounts, request.status);
+    if (isOverdueFor(request.createdAt, nowText, request.status)) {
+      requestCounts.overdue += 1;
     }
-    d.push(row);
+    reportRows.push(reportRow);
   }
 
-  d.sort(compareReportRows);
-  return formatReport(n, counts, d);
+  reportRows.sort(compareReportRows);
+  return formatReport(totalRequests, requestCounts, reportRows);
 }
-
