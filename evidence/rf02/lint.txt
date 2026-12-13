@@ -1,0 +1,15 @@
+﻿
+> cs360-assignment6-starter@1.0.0 lint
+> eslint src test
+
+
+C:\CS360_Qadirov_Sobirjon\assignment6\src\report.js
+  46:21  warning  No magic number: 72  no-magic-numbers
+  48:49  warning  No magic number: 24  no-magic-numbers
+  66:34  warning  No magic number: 3   no-magic-numbers
+
+C:\CS360_Qadirov_Sobirjon\assignment6\src\week.js
+  8:51  warning  No magic number: 24  no-magic-numbers
+
+✖ 4 problems (0 errors, 4 warnings)
+
