@@ -1,28 +1,29 @@
 import { formatAge, hoursSince } from "./format.js";
 import { isOverdueFor } from "./week.js";
-
-const statusRank = {
-  open: 1,
-  "in-progress": 2,
-  blocked: 3,
-  review: 4,
-  done: 5,
-};
+import {
+  HIGH_PRIORITY_AGE_HOURS,
+  MEDIUM_PRIORITY_AGE_HOURS,
+  PRIORITY_LABELS,
+  PRIORITY_RANKS,
+  REPORT_LABELS,
+  STATUS_LABELS,
+  STATUS_RANKS,
+} from "./policy.js";
 
 function statusLabel(st) {
   if (st === "in-progress") {
-    return "In progress";
+    return STATUS_LABELS["in-progress"];
   }
   if (st === "blocked") {
-    return "Blocked";
+    return STATUS_LABELS.blocked;
   }
   if (st === "review") {
-    return "Review";
+    return STATUS_LABELS.review;
   }
   if (st === "done") {
-    return "Done";
+    return STATUS_LABELS.done;
   }
-  return "Open";
+  return STATUS_LABELS.open;
 }
 
 function incrementStatusCount(counts, status) {
@@ -42,13 +43,13 @@ function incrementStatusCount(counts, status) {
 function priorityFor(item, age) {
   let x;
   if (item.impact === "high") {
-    x = "HIGH";
-  } else if (age >= 72) {
-    x = "HIGH";
-  } else if (item.impact === "medium" || age >= 24) {
-    x = "MEDIUM";
+    x = PRIORITY_LABELS.high;
+  } else if (age >= HIGH_PRIORITY_AGE_HOURS) {
+    x = PRIORITY_LABELS.high;
+  } else if (item.impact === "medium" || age >= MEDIUM_PRIORITY_AGE_HOURS) {
+    x = PRIORITY_LABELS.medium;
   } else {
-    x = "LOW";
+    x = PRIORITY_LABELS.low;
   }
   return x;
 }
@@ -63,7 +64,7 @@ function createReportRow(item, nowText) {
   return {
     id: item.id,
     priority: x,
-    priorityRank: x === "HIGH" ? 3 : x === "MEDIUM" ? 2 : 1,
+    priorityRank: PRIORITY_RANKS[x],
     age,
     status: item.status,
     title: item.title,
@@ -77,18 +78,18 @@ function compareReportRows(left, right) {
   if (left.age !== right.age) {
     return right.age - left.age;
   }
-  return statusRank[left.status] - statusRank[right.status];
+  return STATUS_RANKS[left.status] - STATUS_RANKS[right.status];
 }
 
 function formatReportHeader(n, counts) {
-  let reportText = "MAINTENANCE REPORT\n";
-  reportText += `Total: ${n}\n`;
-  reportText += `Open: ${counts.open}\n`;
-  reportText += `In progress: ${counts.inProgress}\n`;
-  reportText += `Blocked: ${counts.blocked}\n`;
-  reportText += `Review: ${counts.review}\n`;
-  reportText += `Done: ${counts.done}\n`;
-  reportText += `Overdue: ${counts.overdue}\n`;
+  let reportText = `${REPORT_LABELS.heading}\n`;
+  reportText += `${REPORT_LABELS.total}: ${n}\n`;
+  reportText += `${STATUS_LABELS.open}: ${counts.open}\n`;
+  reportText += `${STATUS_LABELS["in-progress"]}: ${counts.inProgress}\n`;
+  reportText += `${STATUS_LABELS.blocked}: ${counts.blocked}\n`;
+  reportText += `${STATUS_LABELS.review}: ${counts.review}\n`;
+  reportText += `${STATUS_LABELS.done}: ${counts.done}\n`;
+  reportText += `${REPORT_LABELS.overdue}: ${counts.overdue}\n`;
   reportText += "--\n";
   return reportText;
 }
@@ -141,3 +142,4 @@ export function buildMaintenanceReport(requests, nowText) {
   d.sort(compareReportRows);
   return formatReport(n, counts, d);
 }
+

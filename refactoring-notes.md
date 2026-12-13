@@ -29,3 +29,10 @@ Locations refer to original commit 421071a.
 - Main function: 81 to 26 lines; 44 to 14 statements; complexity 17 to 4.
 - Results: 4/4 tests passed; lint warnings reduced from 7 to 4; report unchanged.
 - Evidence: evidence/rf02/.
+
+## RF-03 — Centralize report policy
+
+- Change: Moved thresholds, priority/status ranks, and display labels into src/policy.js.
+- Benefit: Reporting rules and labels are maintained in one place.
+- Results: 4/4 tests passed; lint warnings reduced from 4 to 0; report unchanged.
+- Evidence: evidence/rf03/.
